@@ -747,6 +747,7 @@
                 <button class="btn btn-save btn-sm" type="button" onclick="connectAndSyncGithub()">☁️ Подключить / Синхронизировать</button>
                 <button class="btn btn-outline btn-sm" type="button" onclick="pullFromGithub(true)">⬇️ Загрузить с GitHub</button>
                 <button class="btn btn-outline btn-sm" type="button" onclick="pushToGithub(true)">⬆️ Отправить на GitHub</button>
+                <button class="btn btn-outline btn-sm" type="button" onclick="copyQuickLoginLink()" title="Скопировать ссылку, чтобы открыть на телефоне без ручного ввода токена">🔗 Ссылка для телефона</button>
             </div>
         </div>
 
@@ -1779,6 +1780,7 @@
     }
 
     function saveSettings() {
+        readGhInputsToConfig();
         const totalIncomeVal = Math.max(0, Number(document.getElementById('inputTotalIncome').value) || 0);
         const advPctRaw = Number(document.getElementById('inputAdvancePercent').value);
         const advancePercentVal = isNaN(advPctRaw) ? 50 : Math.min(100, Math.max(0, advPctRaw));
@@ -1921,6 +1923,71 @@
         }, 2600);
     }
 
+    function applyHashAuthIfPresent() {
+        try {
+            const h = window.location.hash || '';
+            if (h.indexOf('gh_token=') === -1) return;
+            const params = new URLSearchParams(h.slice(1));
+            const t = (params.get('gh_token') || '').trim();
+            const g = (params.get('gh_gist') || '').trim();
+            if (!t) return;
+            ghConfig = { token: t, gistId: g, autoSync: true };
+            saveGhConfig(ghConfig);
+            populateGhInputs();
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+            showToast('Устройство подключено к GitHub');
+        } catch (e) {}
+    }
+
+    function copyQuickLoginLink() {
+        readGhInputsToConfig();
+        if (!ghConfig.token) {
+            showToast('Сначала введите GitHub Token');
+            return;
+        }
+        const base = window.location.origin + window.location.pathname;
+        const link = base + '#gh_token=' + encodeURIComponent(ghConfig.token) +
+            (ghConfig.gistId ? '&gh_gist=' + encodeURIComponent(ghConfig.gistId) : '');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(link).then(function () {
+                showToast('Ссылка скопирована — отправьте её себе на телефон');
+            }).catch(function () {
+                fallbackCopyText(link);
+            });
+        } else {
+            fallbackCopyText(link);
+        }
+    }
+
+    function fallbackCopyText(text) {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Ссылка скопирована — отправьте её себе на телефон');
+        } catch (e) {
+            showToast('Не удалось скопировать ссылку');
+        }
+    }
+
+    ['ghTokenInput', 'ghGistIdInput', 'ghAutoSyncCheck'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('change', function () {
+                readGhInputsToConfig();
+                updateSyncPillIdle();
+            });
+        }
+    });
+
+    applyHashAuthIfPresent();
     initMonthSelectors();
     render();
     updateSyncPillIdle();
