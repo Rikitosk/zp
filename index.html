@@ -1091,7 +1091,7 @@
             'Accept': 'application/vnd.github+json',
             'Authorization': 'Bearer ' + ghConfig.token
         }, (options && options.headers) || {});
-        const resp = await fetch(url, Object.assign({}, options, { headers: headers }));
+        const resp = await fetch(url, Object.assign({ cache: 'no-store' }, options, { headers: headers }));
         if (!resp.ok) {
             let msg = 'HTTP ' + resp.status;
             try {
@@ -1194,32 +1194,53 @@
         }
     }
 
+    async function findExistingBudgetGist() {
+        const gists = await ghApiFetch('https://api.github.com/gists?per_page=30', { method: 'GET' });
+        if (!Array.isArray(gists)) return null;
+        for (let i = 0; i < gists.length; i++) {
+            if (gists[i].files && gists[i].files[GH_GIST_FILENAME]) {
+                return gists[i];
+            }
+        }
+        return null;
+    }
+
     async function connectAndSyncGithub() {
         readGhInputsToConfig();
         if (!ghConfig.token) {
             showToast('Вставьте GitHub Token с правом gist');
             return;
         }
-        if (!ghConfig.gistId) {
-            await pushToGithub(true);
-            return;
-        }
         setSyncPill('syncing', '⏳ Проверка...');
         try {
+            if (!ghConfig.gistId) {
+                const existing = await findExistingBudgetGist();
+                if (existing) {
+                    ghConfig.gistId = existing.id;
+                    saveGhConfig(ghConfig);
+                    populateGhInputs();
+                    await pullFromGithub(true);
+                    return;
+                }
+                await pushToGithub(true);
+                return;
+            }
             const gist = await ghApiFetch('https://api.github.com/gists/' + encodeURIComponent(ghConfig.gistId), {
                 method: 'GET'
             });
             const fileObj = gist.files && (gist.files[GH_GIST_FILENAME] || Object.values(gist.files)[0]);
             const remoteParsed = fileObj && fileObj.content ? sanitizeStateObject(JSON.parse(fileObj.content)) : null;
-            if (remoteParsed && remoteParsed.updatedAt > (appState.updatedAt || 0)) {
+            if (remoteParsed && remoteParsed.updatedAt >= (appState.updatedAt || 0)) {
                 appState = remoteParsed;
                 try {
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
                 } catch (e) {}
                 initMonthSelectors();
                 render();
-                populateSettingsForm();
-                showToast('Загружена более новая версия с GitHub');
+                if (document.getElementById('settingsPanel').classList.contains('active')) {
+                    populateSettingsForm();
+                }
+                showToast('Загружена актуальная версия с GitHub');
             } else {
                 await pushToGithub(false);
                 showToast('Синхронизировано с GitHub');
@@ -1233,7 +1254,7 @@
 
     function handleSyncButtonClick() {
         if (ghConfig.token && ghConfig.gistId) {
-            connectAndSyncGithub();
+            pullFromGithub(true);
         } else {
             const panel = document.getElementById('settingsPanel');
             if (!panel.classList.contains('active')) {
@@ -1903,9 +1924,24 @@
     initMonthSelectors();
     render();
     updateSyncPillIdle();
-    if (ghConfig.token && ghConfig.gistId && ghConfig.autoSync) {
-        connectAndSyncGithub();
+    let lastAutoPullAt = 0;
+    function autoPullIfConfigured() {
+        if (!ghConfig.token || !ghConfig.gistId || !ghConfig.autoSync) return;
+        const now = Date.now();
+        if (now - lastAutoPullAt < 8000) return;
+        lastAutoPullAt = now;
+        pullFromGithub(false);
     }
+
+    if (ghConfig.token && ghConfig.gistId && ghConfig.autoSync) {
+        autoPullIfConfigured();
+    }
+    window.addEventListener('focus', autoPullIfConfigured);
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+            autoPullIfConfigured();
+        }
+    });
 </script>
 
 </body></html>
