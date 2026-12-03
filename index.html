@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивный бюджет (Гривна)</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #27ae60;
+            --advance-bg: #eef7fb;
+            --danger: #d9534f;
+            --bg: #f4f6f9;
+            --card: #ffffff;
+            --border: #e0e0e0;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #333;
+            margin: 0;
+            transition: padding 0.2s;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            transition: max-width 0.2s;
+        }
+
+        /* Режим телефона (принудительный или на узких экранах) */
+        body.mobile-view {
+            padding: 10px;
+        }
+        body.mobile-view .container {
+            max-width: 410px;
+        }
+        body.mobile-view .month-bar {
+            padding: 10px 12px;
+            flex-direction: column;
+            align-items: stretch;
+        }
+        body.mobile-view .month-nav {
+            justify-content: space-between;
+        }
+        body.mobile-view .backup-actions {
+            justify-content: space-between;
+        }
+        body.mobile-view .header-card {
+            padding: 14px;
+            flex-direction: column;
+            align-items: stretch;
+        }
+        body.mobile-view .header-right {
+            justify-content: space-between;
+        }
+        body.mobile-view .settings-grid,
+        body.mobile-view .progress-info {
+            grid-template-columns: 1fr;
+        }
+        body.mobile-view .cat-settings-header,
+        body.mobile-view .cat-settings-row {
+            grid-template-columns: 1.4fr 1fr 1fr 32px;
+            gap: 6px;
+        }
+        body.mobile-view th,
+        body.mobile-view td {
+            padding: 9px 6px;
+            font-size: 12.5px;
+        }
+        body.mobile-view .checkbox-cell {
+            width: 40px;
+        }
+
+        /* Панель выбора месяца, вида и сохранения */
+        .month-bar {
+            background-color: var(--card);
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .month-nav {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .month-nav select {
+            padding: 7px 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--primary);
+            background-color: #fff;
+            cursor: pointer;
+        }
+        .view-switcher {
+            display: inline-flex;
+            background-color: #ecf0f1;
+            border-radius: 7px;
+            padding: 3px;
+            border: 1px solid #d0d7de;
+            gap: 2px;
+        }
+        .view-btn {
+            border: none;
+            background: transparent;
+            color: var(--primary);
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: background 0.15s, color 0.15s;
+        }
+        .view-btn.active {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+        .backup-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* Шапка с доходом и кнопками */
+        .header-card {
+            background-color: var(--card);
+            padding: 18px 22px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid var(--accent);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .income-title {
+            font-size: 16px;
+            color: var(--primary);
+            font-weight: bold;
+        }
+        .income-sub {
+            font-size: 13px;
+            color: #7f8c8d;
+            margin-top: 4px;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .period-btn-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .income-amount {
+            font-size: 22px;
+            font-weight: bold;
+            color: var(--accent);
+            margin-right: 6px;
+        }
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn:hover {
+            background-color: #1a252f;
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .btn-sm {
+            padding: 7px 10px;
+            font-size: 12.5px;
+        }
+        .btn-save {
+            background-color: var(--accent);
+        }
+        .btn-save:hover {
+            background-color: #219150;
+        }
+        .btn-period-save {
+            background-color: #2980b9;
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+        .btn-period-save:hover {
+            background-color: #21618c;
+        }
+        .btn-outline {
+            background-color: #ecf0f1;
+            color: var(--primary);
+            border: 1px solid #bdc3c7;
+        }
+        .btn-outline:hover {
+            background-color: #dfe6e9;
+        }
+        .btn-reset {
+            background-color: #95a5a6;
+            font-size: 12px;
+            padding: 8px 12px;
+        }
+        .btn-del {
+            background-color: var(--danger);
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+        .btn-add {
+            background-color: #3498db;
+            font-size: 13px;
+            padding: 8px 12px;
+            margin-top: 5px;
+        }
+
+        /* Панель настроек */
+        .settings-panel {
+            display: none;
+            background-color: var(--card);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+        .settings-panel.active {
+            display: block;
+        }
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 18px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group label {
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: var(--primary);
+        }
+        .form-group input,
+        .form-group select {
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+        .settings-note {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin: -8px 0 14px;
+        }
+        .template-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+            font-size: 13px;
+            color: var(--primary);
+            cursor: pointer;
+        }
+        .cat-settings-header {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 36px;
+            gap: 10px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #7f8c8d;
+            margin-bottom: 6px;
+        }
+        .cat-settings-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 36px;
+            gap: 10px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+        .cat-settings-row input {
+            padding: 7px 8px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 14px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .settings-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 18px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* Таблица */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: var(--card);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 13px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            background-color: var(--primary);
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        tbody tr {
+            transition: background-color 0.15s;
+            user-select: none;
+        }
+        tbody tr:hover {
+            background-color: #f1f5f9;
+        }
+        tbody tr.done-advance {
+            background-color: var(--advance-bg);
+        }
+        tbody tr.done-month {
+            background-color: #e8f8f5;
+            color: #7f8c8d;
+        }
+        tbody tr.done-month td.cat-name {
+            text-decoration: line-through;
+        }
+        .checkbox-cell {
+            width: 56px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: var(--accent);
+        }
+        input[type="checkbox"].adv-check {
+            accent-color: #2980b9;
+        }
+        .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .clickable-cell {
+            cursor: pointer;
+        }
+        .negative {
+            color: var(--danger);
+            font-weight: 600;
+        }
+        tfoot td {
+            font-weight: bold;
+            background-color: #ecf0f1;
+            border-top: 2px solid #bdc3c7;
+        }
+
+        /* Карточки прогресса */
+        .progress-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            margin-top: 16px;
+            gap: 12px;
+        }
+        .progress-card {
+            background-color: var(--card);
+            padding: 14px 16px;
+            border-radius: 10px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.07);
+            border-left: 5px solid #2980b9;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .progress-card.month-card {
+            border-left-color: var(--accent);
+        }
+        .progress-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .progress-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 7px;
+            background-color: #ecf0f1;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background-color: #2980b9;
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+        .progress-card.month-card .progress-bar-fill {
+            background-color: var(--accent);
+        }
+
+        /* Статистика по месяцам */
+        .stats-section {
+            margin-top: 20px;
+            background-color: var(--card);
+            padding: 18px 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.07);
+        }
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .stats-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 0;
+        }
+        .stats-summary {
+            font-size: 13px;
+            color: #555;
+            font-weight: 600;
+        }
+        .stats-empty {
+            font-size: 13px;
+            color: #7f8c8d;
+            padding: 10px 0;
+        }
+        .stats-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .stats-item {
+            border: 1px solid var(--border);
+            border-left: 4px solid #2980b9;
+            border-radius: 8px;
+            padding: 11px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            background-color: #fafbfc;
+        }
+        .stats-item-main {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .stats-item-top {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .stats-item-meta {
+            font-size: 13px;
+            color: #27ae60;
+            font-weight: 600;
+        }
+        .stats-item-cats {
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* Модальное окно сохранения периода */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 900;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-backdrop.active {
+            display: flex;
+        }
+        .modal-card {
+            background: var(--card);
+            border-radius: 10px;
+            padding: 20px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        .modal-title {
+            margin: 0 0 14px;
+            font-size: 17px;
+            color: var(--primary);
+        }
+        .modal-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        /* Статус и блок GitHub-синхронизации */
+        .sync-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            font-weight: 600;
+            border: 1px solid #bdc3c7;
+            background-color: #ecf0f1;
+            color: var(--primary);
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .sync-pill.synced {
+            background-color: #e8f8f5;
+            border-color: var(--accent);
+            color: #1e8449;
+        }
+        .sync-pill.syncing {
+            background-color: #ebf5fb;
+            border-color: #3498db;
+            color: #21618c;
+        }
+        .sync-pill.error {
+            background-color: #fdedec;
+            border-color: var(--danger);
+            color: #922b21;
+        }
+        .gh-sync-box {
+            margin-top: 18px;
+            padding: 14px 16px;
+            border: 1px solid #d5dbdb;
+            border-left: 4px solid #24292e;
+            border-radius: 8px;
+            background-color: #f8f9fa;
+        }
+        .gh-sync-title {
+            margin: 0 0 8px;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .gh-sync-help {
+            font-size: 12px;
+            color: #555;
+            margin: 0 0 12px;
+            line-height: 1.45;
+        }
+        .gh-sync-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        /* Уведомление */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: var(--primary);
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s;
+            z-index: 1000;
+        }
+        .toast.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 600px) {
+            .settings-grid,
+            .progress-info {
+                grid-template-columns: 1fr;
+            }
+            .cat-settings-header,
+            .cat-settings-row {
+                grid-template-columns: 1.5fr 1fr 1fr 32px;
+                gap: 6px;
+            }
+            th, td {
+                padding: 10px 8px;
+                font-size: 13px;
+            }
+            .checkbox-cell {
+                width: 44px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Панель выбора месяца, версии (Телефон/ПК) и сохранения -->
+    <div class="month-bar">
+        <div class="month-nav">
+            <button class="btn btn-outline btn-sm" type="button" onclick="shiftMonth(-1)" title="Предыдущий месяц">◀</button>
+            <select id="monthSelect" onchange="onMonthYearChange()" aria-label="Месяц"><option value="01">Январь</option><option value="02">Февраль</option><option value="03">Март</option><option value="04">Апрель</option><option value="05">Май</option><option value="06">Июнь</option><option value="07">Июль</option><option value="08">Август</option><option value="09">Сентябрь</option><option value="10">Октябрь</option><option value="11">Ноябрь</option><option value="12">Декабрь</option></select>
+            <select id="yearSelect" onchange="onMonthYearChange()" aria-label="Год"><option value="2025">2025</option><option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option></select>
+            <button class="btn btn-outline btn-sm" type="button" onclick="shiftMonth(1)" title="Следующий месяц">▶</button>
+            <div class="view-switcher" role="group" aria-label="Выбор версии интерфейса">
+                <button class="view-btn active" id="btnModePc" type="button" onclick="setViewMode('pc')" title="Версия для ПК">💻 ПК</button>
+                <button class="view-btn" id="btnModeMobile" type="button" onclick="setViewMode('mobile')" title="Версия для телефона">📱 Телефон</button>
+            </div>
+        </div>
+        <div class="backup-actions">
+            <button class="sync-pill" id="syncStatusBtn" type="button" onclick="handleSyncButtonClick()" title="Настройка и запуск синхронизации через GitHub">☁️ GitHub</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="exportStandaloneHtml()" title="Скачать готовый HTML-файл со всеми данными для телефона и ПК">⬇️ Скачать HTML</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="exportBackup()" title="Сохранить резервную копию в JSON">💾 JSON</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="triggerImport()" title="Загрузить сохранённый JSON">📂 Загрузить</button>
+            <input type="file" id="importFileInput" accept=".json" style="display: none;" onchange="importBackup(event)">
+        </div>
+    </div>
+
+    <!-- Шапка с доходом и кнопками -->
+    <div class="header-card">
+        <div>
+            <div class="income-title" id="headerMonthTitle">Доход за Декабрь 2026</div>
+            <div class="income-sub" id="incomeSubText">Аванс (50%): 12&nbsp;000 грн | ЗП (50%): 12&nbsp;000 грн</div>
+        </div>
+        <div class="header-right">
+            <div class="income-amount" id="totalIncomeDisplay">24&nbsp;000 грн</div>
+            <div class="period-btn-stack">
+                <button class="btn btn-outline" type="button" onclick="clearChecks()" title="Снять все галочки в текущем месяце">🔄 Новый период</button>
+                <button class="btn btn-period-save" type="button" onclick="openSavePeriodModal()" title="Зафиксировать текущий период в статистику по месяцам">📌 Сохранить период</button>
+            </div>
+            <button class="btn" type="button" onclick="toggleSettings()">⚙️ Настройки</button>
+        </div>
+    </div>
+
+    <!-- Выпадающая панель настроек -->
+    <div class="settings-panel" id="settingsPanel">
+        <h3 style="margin-top: 0; color: var(--primary);">Настройка бюджета (<span id="settingsMonthLabel">Декабрь 2026</span>)</h3>
+        <div class="settings-grid">
+            <div class="form-group">
+                <label for="inputTotalIncome">Общая сумма за месяц (грн):</label>
+                <input type="number" id="inputTotalIncome" value="24000" min="0" step="100" oninput="autoSplitIncome()">
+            </div>
+            <div class="form-group">
+                <label for="inputAdvancePercent">Доля аванса (% от общей суммы):</label>
+                <input type="number" id="inputAdvancePercent" value="50" min="0" max="100" step="1" oninput="updateHalfColumnInSettings()">
+            </div>
+        </div>
+        <div class="settings-note">
+            При изменении общей суммы категории автоматически пересчитываются пропорционально формуле (55% / 5% / -10% / 15% / -15%).
+        </div>
+
+        <div class="cat-settings-header">
+            <span>Категория</span>
+            <span>Месяц (грн)</span>
+            <span>Аванс/ЗП (грн)</span>
+            <span></span>
+        </div>
+        <div id="categoryInputs"><div class="cat-settings-row" data-id="cat_1" data-done-advance="0" data-done-month="0"><input type="text" class="cat-name-input" value="Расходы" placeholder="Название категории"><input type="number" class="cat-month-input" value="13200" step="10"><input type="number" class="cat-half-input" value="6600" step="10"><button class="btn btn-del" type="button" title="Удалить категорию">✕</button></div><div class="cat-settings-row" data-id="cat_2" data-done-advance="0" data-done-month="0"><input type="text" class="cat-name-input" value="Хотелки" placeholder="Название категории"><input type="number" class="cat-month-input" value="1200" step="10"><input type="number" class="cat-half-input" value="600" step="10"><button class="btn btn-del" type="button" title="Удалить категорию">✕</button></div><div class="cat-settings-row" data-id="cat_3" data-done-advance="0" data-done-month="0"><input type="text" class="cat-name-input" value="Долги или инвест" placeholder="Название категории"><input type="number" class="cat-month-input" value="5000" step="10"><input type="number" class="cat-half-input" value="2500" step="10"><button class="btn btn-del" type="button" title="Удалить категорию">✕</button></div><div class="cat-settings-row" data-id="cat_4" data-done-advance="0" data-done-month="0"><input type="text" class="cat-name-input" value="Накопление на покупки" placeholder="Название категории"><input type="number" class="cat-month-input" value="3600" step="10"><input type="number" class="cat-half-input" value="1800" step="10"><button class="btn btn-del" type="button" title="Удалить категорию">✕</button></div><div class="cat-settings-row" data-id="cat_5" data-done-advance="0" data-done-month="0"><input type="text" class="cat-name-input" value="Инвестиция" placeholder="Название категории"><input type="number" class="cat-month-input" value="-3600" step="10"><input type="number" class="cat-half-input" value="-1800" step="10"><button class="btn btn-del" type="button" title="Удалить категорию">✕</button></div></div>
+
+        <button class="btn btn-add" type="button" onclick="addNewCategoryRow()">+ Добавить категорию</button>
+
+        <label class="template-check">
+            <input type="checkbox" id="saveAsTemplateCheck" checked="">
+            <span>Сохранить эти настройки как шаблон для новых месяцев</span>
+        </label>
+
+        <div class="gh-sync-box" id="ghSyncBox">
+            <h4 class="gh-sync-title">☁️ Синхронизация между телефоном и ПК (GitHub Gist)</h4>
+            <p class="gh-sync-help">
+                Чтобы данные обновлялись по ссылке на всех устройствах: создайте на GitHub токен (Settings → Developer settings → Personal access tokens → Tokens (classic) с галочкой <b>gist</b>) и вставьте ниже. При первом подключении Gist ID создастся автоматически — скопируйте его на второе устройство.
+            </p>
+            <div class="settings-grid" style="margin-bottom: 10px;">
+                <div class="form-group">
+                    <label for="ghTokenInput">GitHub Token (хранится только в браузере):</label>
+                    <input type="password" id="ghTokenInput" placeholder="ghp_...">
+                </div>
+                <div class="form-group">
+                    <label for="ghGistIdInput">Gist ID (пусто = создать новый):</label>
+                    <input type="text" id="ghGistIdInput" placeholder="Автоматически при первом запуске">
+                </div>
+            </div>
+            <label class="template-check" style="margin-top: 6px;">
+                <input type="checkbox" id="ghAutoSyncCheck" checked>
+                <span>Автоматически синхронизировать при изменениях</span>
+            </label>
+            <div class="gh-sync-actions">
+                <button class="btn btn-save btn-sm" type="button" onclick="connectAndSyncGithub()">☁️ Подключить / Синхронизировать</button>
+                <button class="btn btn-outline btn-sm" type="button" onclick="pullFromGithub(true)">⬇️ Загрузить с GitHub</button>
+                <button class="btn btn-outline btn-sm" type="button" onclick="pushToGithub(true)">⬆️ Отправить на GitHub</button>
+            </div>
+        </div>
+
+        <div class="settings-footer">
+            <button class="btn btn-reset" type="button" onclick="resetDefaults()">Сбросить всё по умолчанию</button>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-outline" type="button" onclick="toggleSettings()">Отмена</button>
+                <button class="btn btn-save" type="button" onclick="saveSettings()">Сохранить и применить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Основная таблица -->
+    <table>
+        <thead>
+            <tr>
+                <th class="checkbox-cell" title="Отметка за аванс">Аванс</th>
+                <th class="checkbox-cell" title="Отметка за месяц">Месяц</th>
+                <th>Категория</th>
+                <th class="num">Месяц</th>
+                <th class="num" id="halfColHeader">Аванс / ЗП</th>
+            </tr>
+        </thead>
+        <tbody id="budgetTableBody"><tr><td class="checkbox-cell"><input type="checkbox" class="adv-check" aria-label="Аванс: Расходы"></td><td class="checkbox-cell"><input type="checkbox" class="month-check" aria-label="Месяц: Расходы"></td><td class="cat-name">1. Расходы</td><td class="num clickable-cell " title="Нажмите, чтобы отметить за месяц">13&nbsp;200 грн</td><td class="num clickable-cell " title="Нажмите, чтобы отметить за аванс">6&nbsp;600 грн</td></tr><tr><td class="checkbox-cell"><input type="checkbox" class="adv-check" aria-label="Аванс: Хотелки"></td><td class="checkbox-cell"><input type="checkbox" class="month-check" aria-label="Месяц: Хотелки"></td><td class="cat-name">2. Хотелки</td><td class="num clickable-cell " title="Нажмите, чтобы отметить за месяц">1&nbsp;200 грн</td><td class="num clickable-cell " title="Нажмите, чтобы отметить за аванс">600 грн</td></tr><tr><td class="checkbox-cell"><input type="checkbox" class="adv-check" aria-label="Аванс: Долги или инвест"></td><td class="checkbox-cell"><input type="checkbox" class="month-check" aria-label="Месяц: Долги или инвест"></td><td class="cat-name">3. Долги или инвест</td><td class="num clickable-cell " title="Нажмите, чтобы отметить за месяц">5&nbsp;000 грн</td><td class="num clickable-cell " title="Нажмите, чтобы отметить за аванс">2&nbsp;500 грн</td></tr><tr><td class="checkbox-cell"><input type="checkbox" class="adv-check" aria-label="Аванс: Накопление на покупки"></td><td class="checkbox-cell"><input type="checkbox" class="month-check" aria-label="Месяц: Накопление на покупки"></td><td class="cat-name">4. Накопление на покупки</td><td class="num clickable-cell " title="Нажмите, чтобы отметить за месяц">3&nbsp;600 грн</td><td class="num clickable-cell " title="Нажмите, чтобы отметить за аванс">1&nbsp;800 грн</td></tr><tr><td class="checkbox-cell"><input type="checkbox" class="adv-check" aria-label="Аванс: Инвестиция"></td><td class="checkbox-cell"><input type="checkbox" class="month-check" aria-label="Месяц: Инвестиция"></td><td class="cat-name">5. Инвестиция</td><td class="num clickable-cell negative" title="Нажмите, чтобы отметить за месяц">-1&nbsp;000 грн</td><td class="num clickable-cell negative" title="Нажмите, чтобы отметить за аванс">-500 грн</td></tr></tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3">Итого распределено (по модулю):</td>
+                <td class="num" id="totalMonthCell">24&nbsp;000 грн</td>
+                <td class="num" id="totalHalfCell">12&nbsp;000 грн</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <!-- Заметные карточки прогресса -->
+    <div class="progress-info">
+        <div class="progress-card">
+            <div class="progress-label">Аванс</div>
+            <div class="progress-value" id="progressAdvance">0 из 5 — 0 грн из 12&nbsp;000 грн</div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressAdvanceBar" style="width: 0%;"></div></div>
+        </div>
+        <div class="progress-card month-card">
+            <div class="progress-label">Месяц (с учётом аванса)</div>
+            <div class="progress-value" id="progressMonth">0 из 5 — 0 грн из 24&nbsp;000 грн</div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressMonthBar" style="width: 0%;"></div></div>
+        </div>
+    </div>
+
+    <!-- Статистика по месяцам -->
+    <div class="stats-section" id="statsSection">
+        <div class="stats-header">
+            <h3 class="stats-title">📊 Статистика по месяцам</h3>
+            <div class="stats-summary" id="statsSummaryText">Нет сохранённых периодов</div>
+        </div>
+        <div id="statsListContainer" class="stats-list"><div class="stats-empty">Нажмите «📌 Сохранить период», чтобы зафиксировать день, месяц и статистику распределения.</div></div>
+    </div>
+
+    <div class="hint">
+        Отмечайте Аванс и Месяц отдельно, сохраняйте периоды в статистику, а через «⬇️ Скачать HTML» выгружайте готовый файл для запуска на телефоне и ПК.
+    </div>
+</div>
+
+<!-- Модальное окно сохранения периода -->
+<div class="modal-backdrop" id="savePeriodModal">
+    <div class="modal-card">
+        <h3 class="modal-title">Сохранить период в статистику</h3>
+        <div class="modal-fields">
+            <div class="form-group">
+                <label for="periodMonthLabelInput">Месяц:</label>
+                <input type="text" id="periodMonthLabelInput" readonly="">
+            </div>
+            <div class="form-group">
+                <label for="periodDateInput">Дата (день и месяц):</label>
+                <input type="date" id="periodDateInput">
+            </div>
+            <div class="form-group">
+                <label for="periodTypeInput">Период:</label>
+                <select id="periodTypeInput">
+                    <option value="Аванс">Аванс</option>
+                    <option value="Зарплата (полный месяц)">Зарплата (полный месяц)</option>
+                    <option value="Промежуточный итог">Промежуточный итог</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-outline" type="button" onclick="closeSavePeriodModal()">Отмена</button>
+            <button class="btn btn-save" type="button" onclick="confirmSavePeriod()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script id="embeddedStateData" type="application/json">{"activeMonth":"2026-12","viewMode":"pc","updatedAt":1796330607077,"template":{"totalIncome":24000,"advancePercent":50,"categories":[{"id":"cat_1","name":"Расходы","month":13200},{"id":"cat_2","name":"Хотелки","month":1200},{"id":"cat_3","name":"Долги или инвест","month":5000},{"id":"cat_4","name":"Накопление на покупки","month":3600},{"id":"cat_5","name":"Инвестиция","month":-1000}]},"months":{"2026-12":{"totalIncome":24000,"advancePercent":50,"categories":[{"id":"cat_1","name":"Расходы","month":13200,"doneAdvance":false,"doneMonth":false},{"id":"cat_2","name":"Хотелки","month":1200,"doneAdvance":false,"doneMonth":false},{"id":"cat_3","name":"Долги или инвест","month":5000,"doneAdvance":false,"doneMonth":false},{"id":"cat_4","name":"Накопление на покупки","month":3600,"doneAdvance":false,"doneMonth":false},{"id":"cat_5","name":"Инвестиция","month":-1000,"doneAdvance":false,"doneMonth":false}]}},"history":[]}</script>
+
+<script>
+    const STORAGE_KEY = 'interactive_budget_uah_v4';
+    const GH_SYNC_KEY = 'interactive_budget_gh_sync_v1';
+    const GH_GIST_FILENAME = 'budget-data.json';
+
+    const MONTH_NAMES = [
+        'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+        'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+    ];
+
+    const DEFAULT_TEMPLATE = {
+        totalIncome: 24000,
+        advancePercent: 50,
+        categories: [
+            { id: 'cat_1', name: 'Расходы', month: 13200 },
+            { id: 'cat_2', name: 'Хотелки', month: 1200 },
+            { id: 'cat_3', name: 'Долги или инвест', month: -2400 },
+            { id: 'cat_4', name: 'Накопление на покупки', month: 3600 },
+            { id: 'cat_5', name: 'Инвестиция', month: -3600 }
+        ]
+    };
+
+    function getCurrentMonthKey() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        return y + '-' + m;
+    }
+
+    function getTodayDateString() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+    }
+
+    function cloneTemplate(tpl) {
+        const source = tpl || DEFAULT_TEMPLATE;
+        return {
+            totalIncome: Number(source.totalIncome) >= 0 ? Number(source.totalIncome) : DEFAULT_TEMPLATE.totalIncome,
+            advancePercent: Number(source.advancePercent) >= 0 && Number(source.advancePercent) <= 100
+                ? Number(source.advancePercent)
+                : DEFAULT_TEMPLATE.advancePercent,
+            categories: (source.categories || DEFAULT_TEMPLATE.categories).map(function (c, idx) {
+                return {
+                    id: c.id || ('cat_' + idx + '_' + Date.now()),
+                    name: String(c.name || 'Категория'),
+                    month: Number(c.month) || 0
+                };
+            })
+        };
+    }
+
+    function createMonthFromTemplate(tpl) {
+        const clean = cloneTemplate(tpl);
+        return {
+            totalIncome: clean.totalIncome,
+            advancePercent: clean.advancePercent,
+            categories: clean.categories.map(function (c) {
+                return {
+                    id: c.id,
+                    name: c.name,
+                    month: c.month,
+                    doneAdvance: false,
+                    doneMonth: false
+                };
+            })
+        };
+    }
+
+    function createInitialAppState() {
+        const key = getCurrentMonthKey();
+        const template = cloneTemplate(DEFAULT_TEMPLATE);
+        const months = {};
+        months[key] = createMonthFromTemplate(template);
+        return {
+            activeMonth: key,
+            viewMode: window.innerWidth <= 560 ? 'mobile' : 'pc',
+            updatedAt: 0,
+            template: template,
+            months: months,
+            history: []
+        };
+    }
+
+    function sanitizeMonthData(rawMonth, fallbackTemplate) {
+        if (!rawMonth || !Array.isArray(rawMonth.categories)) {
+            return createMonthFromTemplate(fallbackTemplate);
+        }
+        return {
+            totalIncome: Number(rawMonth.totalIncome) >= 0 ? Number(rawMonth.totalIncome) : fallbackTemplate.totalIncome,
+            advancePercent: Number(rawMonth.advancePercent) >= 0 && Number(rawMonth.advancePercent) <= 100
+                ? Number(rawMonth.advancePercent)
+                : fallbackTemplate.advancePercent,
+            categories: rawMonth.categories.map(function (c, idx) {
+                return {
+                    id: c.id || ('cat_' + idx + '_' + Date.now()),
+                    name: String(c.name || 'Категория'),
+                    month: Number(c.month) || 0,
+                    doneAdvance: Boolean(c.doneAdvance),
+                    doneMonth: Boolean(c.doneMonth !== undefined ? c.doneMonth : c.done)
+                };
+            })
+        };
+    }
+
+    function sanitizeStateObject(parsed) {
+        if (!parsed || typeof parsed !== 'object' || !parsed.months) {
+            return null;
+        }
+        const template = cloneTemplate(parsed.template || DEFAULT_TEMPLATE);
+        const months = {};
+        Object.keys(parsed.months).forEach(function (k) {
+            months[k] = sanitizeMonthData(parsed.months[k], template);
+        });
+        const activeMonth = typeof parsed.activeMonth === 'string' && /^\d{4}-\d{2}$/.test(parsed.activeMonth)
+            ? parsed.activeMonth
+            : getCurrentMonthKey();
+        if (!months[activeMonth]) {
+            months[activeMonth] = createMonthFromTemplate(template);
+        }
+        return {
+            activeMonth: activeMonth,
+            viewMode: parsed.viewMode === 'mobile' ? 'mobile' : 'pc',
+            updatedAt: Number(parsed.updatedAt) || 0,
+            template: template,
+            months: months,
+            history: Array.isArray(parsed.history) ? parsed.history : []
+        };
+    }
+
+    function loadEmbeddedState() {
+        try {
+            const el = document.getElementById('embeddedStateData');
+            if (!el || !el.textContent.trim()) return null;
+            return sanitizeStateObject(JSON.parse(el.textContent));
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function loadAppState() {
+        let localState = null;
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) localState = sanitizeStateObject(JSON.parse(raw));
+        } catch (e) {
+            localState = null;
+        }
+
+        const embeddedState = loadEmbeddedState();
+        if (embeddedState && (!localState || embeddedState.updatedAt > localState.updatedAt)) {
+            return embeddedState;
+        }
+        return localState || createInitialAppState();
+    }
+
+    let appState = loadAppState();
+    let draftBaseIncome = 24000;
+    let draftBaseMonths = [];
+
+    function loadGhConfig() {
+        try {
+            const raw = localStorage.getItem(GH_SYNC_KEY);
+            if (!raw) return { token: '', gistId: '', autoSync: true };
+            const p = JSON.parse(raw);
+            return {
+                token: String(p.token || '').trim(),
+                gistId: String(p.gistId || '').trim(),
+                autoSync: p.autoSync !== false
+            };
+        } catch (e) {
+            return { token: '', gistId: '', autoSync: true };
+        }
+    }
+
+    function saveGhConfig(cfg) {
+        try {
+            localStorage.setItem(GH_SYNC_KEY, JSON.stringify(cfg));
+        } catch (e) {
+            // Игнорируем ограничения хранилища
+        }
+    }
+
+    let ghConfig = loadGhConfig();
+    let syncDebounceTimer = null;
+
+    function setSyncPill(status, text) {
+        const btn = document.getElementById('syncStatusBtn');
+        if (!btn) return;
+        btn.classList.remove('synced', 'syncing', 'error');
+        if (status) btn.classList.add(status);
+        btn.textContent = text;
+    }
+
+    function updateSyncPillIdle() {
+        if (ghConfig.token && ghConfig.gistId) {
+            setSyncPill('synced', '☁️ Синхр.');
+        } else {
+            setSyncPill('', '☁️ GitHub');
+        }
+    }
+
+    function saveAppState(skipCloudPush) {
+        appState.updatedAt = Date.now();
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {
+            // Игнорируем ограничения хранилища в изолированном режиме
+        }
+        if (!skipCloudPush && ghConfig.token && ghConfig.gistId && ghConfig.autoSync) {
+            scheduleGithubPush();
+        }
+    }
+
+    function scheduleGithubPush() {
+        if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
+        setSyncPill('syncing', '⏳ Сохранение...');
+        syncDebounceTimer = setTimeout(function () {
+            pushToGithub(false);
+        }, 1100);
+    }
+
+    function readGhInputsToConfig() {
+        const tokenEl = document.getElementById('ghTokenInput');
+        const gistEl = document.getElementById('ghGistIdInput');
+        const autoEl = document.getElementById('ghAutoSyncCheck');
+        ghConfig = {
+            token: tokenEl ? tokenEl.value.trim() : ghConfig.token,
+            gistId: gistEl ? gistEl.value.trim() : ghConfig.gistId,
+            autoSync: autoEl ? autoEl.checked : ghConfig.autoSync
+        };
+        saveGhConfig(ghConfig);
+    }
+
+    function populateGhInputs() {
+        const tokenEl = document.getElementById('ghTokenInput');
+        const gistEl = document.getElementById('ghGistIdInput');
+        const autoEl = document.getElementById('ghAutoSyncCheck');
+        if (tokenEl) tokenEl.value = ghConfig.token;
+        if (gistEl) gistEl.value = ghConfig.gistId;
+        if (autoEl) autoEl.checked = ghConfig.autoSync;
+    }
+
+    async function ghApiFetch(url, options) {
+        const headers = Object.assign({
+            'Accept': 'application/vnd.github+json',
+            'Authorization': 'Bearer ' + ghConfig.token
+        }, (options && options.headers) || {});
+        const resp = await fetch(url, Object.assign({}, options, { headers: headers }));
+        if (!resp.ok) {
+            let msg = 'HTTP ' + resp.status;
+            try {
+                const errJson = await resp.json();
+                if (errJson && errJson.message) msg = errJson.message;
+            } catch (e) {}
+            throw new Error(msg);
+        }
+        return resp.json();
+    }
+
+    async function createGithubGist() {
+        const payload = {
+            description: 'Интерактивный бюджет (данные синхронизации)',
+            public: false,
+            files: {}
+        };
+        payload.files[GH_GIST_FILENAME] = {
+            content: JSON.stringify(appState, null, 2)
+        };
+        const created = await ghApiFetch('https://api.github.com/gists', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        ghConfig.gistId = created.id;
+        saveGhConfig(ghConfig);
+        populateGhInputs();
+        return created;
+    }
+
+    async function pushToGithub(showSuccessToast) {
+        readGhInputsToConfig();
+        if (!ghConfig.token) {
+            if (showSuccessToast) showToast('Укажите GitHub Token в настройках');
+            updateSyncPillIdle();
+            return false;
+        }
+        setSyncPill('syncing', '⏳ Отправка...');
+        try {
+            if (!ghConfig.gistId) {
+                await createGithubGist();
+            } else {
+                const payload = { files: {} };
+                payload.files[GH_GIST_FILENAME] = {
+                    content: JSON.stringify(appState, null, 2)
+                };
+                await ghApiFetch('https://api.github.com/gists/' + encodeURIComponent(ghConfig.gistId), {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            }
+            setSyncPill('synced', '☁️ Синхр.');
+            if (showSuccessToast) showToast('Данные отправлены на GitHub');
+            return true;
+        } catch (err) {
+            setSyncPill('error', '⚠️ Ошибка');
+            if (showSuccessToast) showToast('Ошибка GitHub: ' + err.message);
+            return false;
+        }
+    }
+
+    async function pullFromGithub(showSuccessToast) {
+        readGhInputsToConfig();
+        if (!ghConfig.token || !ghConfig.gistId) {
+            if (showSuccessToast) showToast('Укажите Token и Gist ID в настройках');
+            updateSyncPillIdle();
+            return false;
+        }
+        setSyncPill('syncing', '⏳ Загрузка...');
+        try {
+            const gist = await ghApiFetch('https://api.github.com/gists/' + encodeURIComponent(ghConfig.gistId), {
+                method: 'GET'
+            });
+            const fileObj = gist.files && (gist.files[GH_GIST_FILENAME] || Object.values(gist.files)[0]);
+            if (!fileObj || !fileObj.content) {
+                throw new Error('Файл данных в Gist не найден');
+            }
+            const parsed = sanitizeStateObject(JSON.parse(fileObj.content));
+            if (!parsed) {
+                throw new Error('Неверный формат данных в Gist');
+            }
+            appState = parsed;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {}
+            initMonthSelectors();
+            render();
+            if (document.getElementById('settingsPanel').classList.contains('active')) {
+                populateSettingsForm();
+            }
+            setSyncPill('synced', '☁️ Синхр.');
+            if (showSuccessToast) showToast('Данные загружены с GitHub');
+            return true;
+        } catch (err) {
+            setSyncPill('error', '⚠️ Ошибка');
+            if (showSuccessToast) showToast('Ошибка загрузки: ' + err.message);
+            return false;
+        }
+    }
+
+    async function connectAndSyncGithub() {
+        readGhInputsToConfig();
+        if (!ghConfig.token) {
+            showToast('Вставьте GitHub Token с правом gist');
+            return;
+        }
+        if (!ghConfig.gistId) {
+            await pushToGithub(true);
+            return;
+        }
+        setSyncPill('syncing', '⏳ Проверка...');
+        try {
+            const gist = await ghApiFetch('https://api.github.com/gists/' + encodeURIComponent(ghConfig.gistId), {
+                method: 'GET'
+            });
+            const fileObj = gist.files && (gist.files[GH_GIST_FILENAME] || Object.values(gist.files)[0]);
+            const remoteParsed = fileObj && fileObj.content ? sanitizeStateObject(JSON.parse(fileObj.content)) : null;
+            if (remoteParsed && remoteParsed.updatedAt > (appState.updatedAt || 0)) {
+                appState = remoteParsed;
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                } catch (e) {}
+                initMonthSelectors();
+                render();
+                populateSettingsForm();
+                showToast('Загружена более новая версия с GitHub');
+            } else {
+                await pushToGithub(false);
+                showToast('Синхронизировано с GitHub');
+            }
+            setSyncPill('synced', '☁️ Синхр.');
+        } catch (err) {
+            setSyncPill('error', '⚠️ Ошибка');
+            showToast('Ошибка синхронизации: ' + err.message);
+        }
+    }
+
+    function handleSyncButtonClick() {
+        if (ghConfig.token && ghConfig.gistId) {
+            connectAndSyncGithub();
+        } else {
+            const panel = document.getElementById('settingsPanel');
+            if (!panel.classList.contains('active')) {
+                toggleSettings();
+            }
+            const box = document.getElementById('ghSyncBox');
+            if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    function applyViewMode() {
+        const isMobile = appState.viewMode === 'mobile';
+        document.body.classList.toggle('mobile-view', isMobile);
+        document.getElementById('btnModePc').classList.toggle('active', !isMobile);
+        document.getElementById('btnModeMobile').classList.toggle('active', isMobile);
+    }
+
+    function setViewMode(mode) {
+        appState.viewMode = mode === 'mobile' ? 'mobile' : 'pc';
+        saveAppState();
+        applyViewMode();
+    }
+
+    function getActiveMonthData() {
+        if (!appState.months[appState.activeMonth]) {
+            appState.months[appState.activeMonth] = createMonthFromTemplate(appState.template);
+        }
+        return appState.months[appState.activeMonth];
+    }
+
+    function formatMonthLabel(monthKey) {
+        const parts = monthKey.split('-');
+        const year = parts[0];
+        const monthIdx = Math.max(0, Math.min(11, Number(parts[1]) - 1));
+        return MONTH_NAMES[monthIdx] + ' ' + year;
+    }
+
+    function formatDisplayDate(dateStr) {
+        if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr || '';
+        const p = dateStr.split('-');
+        return p[2] + '.' + p[1] + '.' + p[0];
+    }
+
+    function initMonthSelectors() {
+        const monthSel = document.getElementById('monthSelect');
+        const yearSel = document.getElementById('yearSelect');
+
+        monthSel.innerHTML = '';
+        MONTH_NAMES.forEach(function (name, idx) {
+            const opt = document.createElement('option');
+            opt.value = String(idx + 1).padStart(2, '0');
+            opt.textContent = name;
+            monthSel.appendChild(opt);
+        });
+
+        const currentYear = new Date().getFullYear();
+        const years = [];
+        for (let y = currentYear - 1; y <= currentYear + 3; y++) {
+            years.push(y);
+        }
+        const activeYear = Number(appState.activeMonth.split('-')[0]);
+        if (years.indexOf(activeYear) === -1) {
+            years.push(activeYear);
+            years.sort();
+        }
+
+        yearSel.innerHTML = '';
+        years.forEach(function (y) {
+            const opt = document.createElement('option');
+            opt.value = String(y);
+            opt.textContent = String(y);
+            yearSel.appendChild(opt);
+        });
+
+        syncSelectorsToActiveMonth();
+    }
+
+    function syncSelectorsToActiveMonth() {
+        const parts = appState.activeMonth.split('-');
+        document.getElementById('yearSelect').value = parts[0];
+        document.getElementById('monthSelect').value = parts[1];
+    }
+
+    function switchToMonth(monthKey) {
+        appState.activeMonth = monthKey;
+        if (!appState.months[monthKey]) {
+            appState.months[monthKey] = createMonthFromTemplate(appState.template);
+        }
+        saveAppState();
+        syncSelectorsToActiveMonth();
+        if (document.getElementById('settingsPanel').classList.contains('active')) {
+            populateSettingsForm();
+        }
+        render();
+    }
+
+    function onMonthYearChange() {
+        const y = document.getElementById('yearSelect').value;
+        const m = document.getElementById('monthSelect').value;
+        switchToMonth(y + '-' + m);
+    }
+
+    function shiftMonth(delta) {
+        const parts = appState.activeMonth.split('-');
+        const date = new Date(Number(parts[0]), Number(parts[1]) - 1 + delta, 1);
+        const nextKey = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+        const yearSel = document.getElementById('yearSelect');
+        const nextYearStr = String(date.getFullYear());
+        let hasYear = false;
+        for (let i = 0; i < yearSel.options.length; i++) {
+            if (yearSel.options[i].value === nextYearStr) {
+                hasYear = true;
+                break;
+            }
+        }
+        if (!hasYear) {
+            const opt = document.createElement('option');
+            opt.value = nextYearStr;
+            opt.textContent = nextYearStr;
+            yearSel.appendChild(opt);
+        }
+        switchToMonth(nextKey);
+    }
+
+    function formatMoney(num) {
+        const rounded = Math.round(num);
+        return rounded.toLocaleString('ru-RU') + ' грн';
+    }
+
+    function formatSignedNumber(num) {
+        return Math.round(num).toLocaleString('ru-RU');
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function getAdvanceShare(monthData) {
+        const pct = Number(monthData.advancePercent);
+        if (isNaN(pct)) return 0.5;
+        return Math.min(100, Math.max(0, pct)) / 100;
+    }
+
+    function computeMonthMetrics(monthData) {
+        const advShare = getAdvanceShare(monthData);
+        const advPct = Math.round(advShare * 100);
+        let totalAbsMonth = 0;
+        let totalAbsAdv = 0;
+        let doneAdvCount = 0;
+        let doneAdvAbs = 0;
+        let doneMonthCount = 0;
+        let doneMonthAbs = 0;
+
+        monthData.categories.forEach(function (cat) {
+            const monthVal = Number(cat.month) || 0;
+            const advVal = Math.round(monthVal * advShare);
+            totalAbsMonth += Math.abs(monthVal);
+            totalAbsAdv += Math.abs(advVal);
+            if (cat.doneAdvance) {
+                doneAdvCount++;
+                doneAdvAbs += Math.abs(advVal);
+            }
+            if (cat.doneMonth) {
+                doneMonthCount++;
+                doneMonthAbs += Math.abs(monthVal);
+            } else if (cat.doneAdvance) {
+                doneMonthAbs += Math.abs(advVal);
+            }
+        });
+
+        return {
+            advShare: advShare,
+            advPct: advPct,
+            totalAbsMonth: totalAbsMonth,
+            totalAbsAdv: totalAbsAdv,
+            doneAdvCount: doneAdvCount,
+            doneAdvAbs: doneAdvAbs,
+            doneMonthCount: doneMonthCount,
+            doneMonthAbs: doneMonthAbs
+        };
+    }
+
+    function render() {
+        applyViewMode();
+        const monthData = getActiveMonthData();
+        const metrics = computeMonthMetrics(monthData);
+        const advShare = metrics.advShare;
+        const advPct = metrics.advPct;
+        const zpPct = 100 - advPct;
+        const advTotal = Math.round(monthData.totalIncome * advShare);
+        const zpTotal = monthData.totalIncome - advTotal;
+
+        document.getElementById('headerMonthTitle').textContent =
+            'Доход за ' + formatMonthLabel(appState.activeMonth);
+        document.getElementById('totalIncomeDisplay').textContent = formatMoney(monthData.totalIncome);
+        document.getElementById('incomeSubText').textContent =
+            'Аванс (' + advPct + '%): ' + formatMoney(advTotal) + ' | ЗП (' + zpPct + '%): ' + formatMoney(zpTotal);
+
+        const tbody = document.getElementById('budgetTableBody');
+        tbody.innerHTML = '';
+
+        monthData.categories.forEach(function (cat, index) {
+            const monthVal = Number(cat.month) || 0;
+            const advVal = Math.round(monthVal * advShare);
+            const zpVal = monthVal - advVal;
+
+            const tr = document.createElement('tr');
+            if (cat.doneMonth) {
+                tr.className = 'done-month';
+            } else if (cat.doneAdvance) {
+                tr.className = 'done-advance';
+            }
+
+            const halfText = advPct === 50
+                ? formatMoney(advVal)
+                : (formatSignedNumber(advVal) + ' / ' + formatMoney(zpVal));
+
+            tr.innerHTML =
+                '<td class="checkbox-cell">' +
+                    '<input type="checkbox" class="adv-check" ' + (cat.doneAdvance ? 'checked' : '') + ' aria-label="Аванс: ' + escapeHtml(cat.name) + '">' +
+                '</td>' +
+                '<td class="checkbox-cell">' +
+                    '<input type="checkbox" class="month-check" ' + (cat.doneMonth ? 'checked' : '') + ' aria-label="Месяц: ' + escapeHtml(cat.name) + '">' +
+                '</td>' +
+                '<td class="cat-name">' + (index + 1) + '. ' + escapeHtml(cat.name) + '</td>' +
+                '<td class="num clickable-cell ' + (monthVal < 0 ? 'negative' : '') + '" title="Нажмите, чтобы отметить за месяц">' + formatMoney(monthVal) + '</td>' +
+                '<td class="num clickable-cell ' + (monthVal < 0 ? 'negative' : '') + '" title="Нажмите, чтобы отметить за аванс">' + halfText + '</td>';
+
+            const advCheckbox = tr.querySelector('.adv-check');
+            const monthCheckbox = tr.querySelector('.month-check');
+            const cells = tr.querySelectorAll('.clickable-cell');
+
+            advCheckbox.addEventListener('change', function () {
+                toggleCategoryCheck(index, 'doneAdvance');
+            });
+            monthCheckbox.addEventListener('change', function () {
+                toggleCategoryCheck(index, 'doneMonth');
+            });
+            cells[0].addEventListener('click', function () {
+                toggleCategoryCheck(index, 'doneMonth');
+            });
+            cells[1].addEventListener('click', function () {
+                toggleCategoryCheck(index, 'doneAdvance');
+            });
+
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('totalMonthCell').textContent = formatMoney(metrics.totalAbsMonth);
+        const totalHalfCell = document.getElementById('totalHalfCell');
+        if (advPct === 50) {
+            totalHalfCell.textContent = formatMoney(metrics.totalAbsAdv);
+        } else {
+            const totalAbsZp = Math.max(0, metrics.totalAbsMonth - metrics.totalAbsAdv);
+            totalHalfCell.textContent = formatSignedNumber(metrics.totalAbsAdv) + ' / ' + formatMoney(totalAbsZp);
+        }
+
+        document.getElementById('progressAdvance').textContent =
+            metrics.doneAdvCount + ' из ' + monthData.categories.length + ' — ' + formatMoney(metrics.doneAdvAbs) + ' из ' + formatMoney(metrics.totalAbsAdv);
+        document.getElementById('progressMonth').textContent =
+            metrics.doneMonthCount + ' из ' + monthData.categories.length + ' — ' + formatMoney(metrics.doneMonthAbs) + ' из ' + formatMoney(metrics.totalAbsMonth);
+
+        const advPctFill = metrics.totalAbsAdv > 0 ? Math.min(100, Math.round((metrics.doneAdvAbs / metrics.totalAbsAdv) * 100)) : 0;
+        const monthPctFill = metrics.totalAbsMonth > 0 ? Math.min(100, Math.round((metrics.doneMonthAbs / metrics.totalAbsMonth) * 100)) : 0;
+        document.getElementById('progressAdvanceBar').style.width = advPctFill + '%';
+        document.getElementById('progressMonthBar').style.width = monthPctFill + '%';
+
+        renderStats();
+    }
+
+    function renderStats() {
+        const container = document.getElementById('statsListContainer');
+        const summaryEl = document.getElementById('statsSummaryText');
+        const history = appState.history || [];
+
+        if (history.length === 0) {
+            summaryEl.textContent = 'Нет сохранённых периодов';
+            container.innerHTML = '<div class="stats-empty">Нажмите «📌 Сохранить период», чтобы зафиксировать день, месяц и статистику распределения.</div>';
+            return;
+        }
+
+        let grandTotalClosed = 0;
+        history.forEach(function (item) {
+            grandTotalClosed += Number(item.closedAmount) || 0;
+        });
+        summaryEl.textContent = 'Записей: ' + history.length + ' | Всего закрыто: ' + formatMoney(grandTotalClosed);
+
+        container.innerHTML = '';
+        history.forEach(function (item, idx) {
+            const div = document.createElement('div');
+            div.className = 'stats-item';
+            const catsSummary = Array.isArray(item.categories) && item.categories.length > 0
+                ? item.categories.map(function (c) { return c.name + ': ' + formatMoney(c.amount); }).join(' · ')
+                : 'Без отмеченных категорий';
+
+            div.innerHTML =
+                '<div class="stats-item-main">' +
+                    '<div class="stats-item-top">' + escapeHtml(formatDisplayDate(item.date)) + ' — ' + escapeHtml(item.monthLabel) + ' (' + escapeHtml(item.periodType) + ')</div>' +
+                    '<div class="stats-item-meta">Закрыто: ' + formatMoney(item.closedAmount) + ' из ' + formatMoney(item.totalMonth) + '</div>' +
+                    '<div class="stats-item-cats">' + escapeHtml(catsSummary) + '</div>' +
+                '</div>' +
+                '<button class="btn btn-del" type="button" title="Удалить запись">✕</button>';
+
+            div.querySelector('.btn-del').addEventListener('click', function () {
+                deleteHistoryEntry(idx);
+            });
+            container.appendChild(div);
+        });
+    }
+
+    function deleteHistoryEntry(index) {
+        if (!appState.history || !appState.history[index]) return;
+        appState.history.splice(index, 1);
+        saveAppState();
+        renderStats();
+        showToast('Запись удалена из статистики');
+    }
+
+    function openSavePeriodModal() {
+        const monthData = getActiveMonthData();
+        const metrics = computeMonthMetrics(monthData);
+        document.getElementById('periodMonthLabelInput').value = formatMonthLabel(appState.activeMonth);
+        document.getElementById('periodDateInput').value = getTodayDateString();
+        const typeSelect = document.getElementById('periodTypeInput');
+        if (metrics.doneMonthCount === monthData.categories.length && monthData.categories.length > 0) {
+            typeSelect.value = 'Зарплата (полный месяц)';
+        } else if (metrics.doneAdvCount > 0 && metrics.doneMonthCount === 0) {
+            typeSelect.value = 'Аванс';
+        } else {
+            typeSelect.value = 'Промежуточный итог';
+        }
+        document.getElementById('savePeriodModal').classList.add('active');
+    }
+
+    function closeSavePeriodModal() {
+        document.getElementById('savePeriodModal').classList.remove('active');
+    }
+
+    function confirmSavePeriod() {
+        const monthData = getActiveMonthData();
+        const metrics = computeMonthMetrics(monthData);
+        const dateVal = document.getElementById('periodDateInput').value || getTodayDateString();
+        const periodType = document.getElementById('periodTypeInput').value;
+
+        const checkedCats = [];
+        monthData.categories.forEach(function (cat) {
+            const monthVal = Number(cat.month) || 0;
+            const advVal = Math.round(monthVal * metrics.advShare);
+            if (cat.doneMonth) {
+                checkedCats.push({ name: cat.name, amount: Math.abs(monthVal) });
+            } else if (cat.doneAdvance) {
+                checkedCats.push({ name: cat.name + ' (аванс)', amount: Math.abs(advVal) });
+            }
+        });
+
+        if (!Array.isArray(appState.history)) {
+            appState.history = [];
+        }
+
+        appState.history.unshift({
+            id: 'hist_' + Date.now(),
+            monthKey: appState.activeMonth,
+            monthLabel: formatMonthLabel(appState.activeMonth),
+            date: dateVal,
+            periodType: periodType,
+            totalIncome: monthData.totalIncome,
+            totalMonth: metrics.totalAbsMonth,
+            closedAmount: metrics.doneMonthAbs,
+            categories: checkedCats
+        });
+
+        saveAppState();
+        closeSavePeriodModal();
+        renderStats();
+        showToast('Период сохранён в статистику');
+    }
+
+    function toggleCategoryCheck(index, field) {
+        const monthData = getActiveMonthData();
+        if (!monthData.categories[index]) return;
+        monthData.categories[index][field] = !monthData.categories[index][field];
+        saveAppState();
+        render();
+    }
+
+    function clearChecks() {
+        const monthData = getActiveMonthData();
+        monthData.categories.forEach(function (cat) {
+            cat.doneAdvance = false;
+            cat.doneMonth = false;
+        });
+        saveAppState();
+        render();
+        showToast('Галочки сняты для нового периода');
+    }
+
+    function toggleSettings() {
+        const panel = document.getElementById('settingsPanel');
+        const isOpen = panel.classList.contains('active');
+        if (isOpen) {
+            panel.classList.remove('active');
+        } else {
+            populateSettingsForm();
+            panel.classList.add('active');
+        }
+    }
+
+    function populateSettingsForm() {
+        populateGhInputs();
+        const monthData = getActiveMonthData();
+        document.getElementById('settingsMonthLabel').textContent = formatMonthLabel(appState.activeMonth);
+        document.getElementById('inputTotalIncome').value = monthData.totalIncome;
+        document.getElementById('inputAdvancePercent').value = monthData.advancePercent;
+
+        const container = document.getElementById('categoryInputs');
+        container.innerHTML = '';
+
+        monthData.categories.forEach(function (cat) {
+            appendCategorySettingsRow(cat.name, cat.month, cat.id, cat.doneAdvance, cat.doneMonth);
+        });
+
+        captureDraftBase();
+    }
+
+    function captureDraftBase() {
+        const totalInput = Number(document.getElementById('inputTotalIncome').value);
+        const rows = document.querySelectorAll('#categoryInputs .cat-settings-row');
+        const months = [];
+        let absSum = 0;
+
+        rows.forEach(function (row) {
+            const val = Number(row.querySelector('.cat-month-input').value) || 0;
+            months.push(val);
+            absSum += Math.abs(val);
+        });
+
+        draftBaseIncome = totalInput > 0 ? totalInput : (absSum > 0 ? absSum : 24000);
+        draftBaseMonths = months;
+    }
+
+    function getDraftAdvanceShare() {
+        const raw = Number(document.getElementById('inputAdvancePercent').value);
+        if (isNaN(raw)) return 0.5;
+        return Math.min(100, Math.max(0, raw)) / 100;
+    }
+
+    function appendCategorySettingsRow(name, month, id, doneAdvance, doneMonth) {
+        const container = document.getElementById('categoryInputs');
+        const row = document.createElement('div');
+        row.className = 'cat-settings-row';
+        row.dataset.id = id || ('cat_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
+        row.dataset.doneAdvance = doneAdvance ? '1' : '0';
+        row.dataset.doneMonth = doneMonth ? '1' : '0';
+
+        const advShare = getDraftAdvanceShare();
+        const halfVal = Math.round((Number(month) || 0) * advShare);
+
+        row.innerHTML =
+            '<input type="text" class="cat-name-input" value="' + escapeHtml(name) + '" placeholder="Название категории">' +
+            '<input type="number" class="cat-month-input" value="' + (Number(month) || 0) + '" step="10">' +
+            '<input type="number" class="cat-half-input" value="' + halfVal + '" step="10">' +
+            '<button class="btn btn-del" type="button" title="Удалить категорию">✕</button>';
+
+        const monthInput = row.querySelector('.cat-month-input');
+        const halfInput = row.querySelector('.cat-half-input');
+        const delBtn = row.querySelector('.btn-del');
+
+        monthInput.addEventListener('input', function () {
+            const m = Number(monthInput.value) || 0;
+            halfInput.value = Math.round(m * getDraftAdvanceShare());
+            captureDraftBase();
+        });
+
+        halfInput.addEventListener('input', function () {
+            const h = Number(halfInput.value) || 0;
+            const share = getDraftAdvanceShare();
+            monthInput.value = share > 0 ? Math.round(h / share) : h * 2;
+            captureDraftBase();
+        });
+
+        delBtn.addEventListener('click', function () {
+            row.remove();
+            captureDraftBase();
+        });
+
+        container.appendChild(row);
+    }
+
+    function addNewCategoryRow() {
+        appendCategorySettingsRow('Новая категория', 0, '', false, false);
+        captureDraftBase();
+    }
+
+    function autoSplitIncome() {
+        const newTotalRaw = document.getElementById('inputTotalIncome').value;
+        const newTotal = Number(newTotalRaw);
+        if (newTotalRaw === '' || isNaN(newTotal) || newTotal < 0 || draftBaseIncome <= 0) return;
+
+        const ratio = newTotal / draftBaseIncome;
+        const advShare = getDraftAdvanceShare();
+        const rows = document.querySelectorAll('#categoryInputs .cat-settings-row');
+
+        rows.forEach(function (row, idx) {
+            const baseMonth = draftBaseMonths[idx] !== undefined ? draftBaseMonths[idx] : 0;
+            const scaledMonth = Math.round(baseMonth * ratio);
+            row.querySelector('.cat-month-input').value = scaledMonth;
+            row.querySelector('.cat-half-input').value = Math.round(scaledMonth * advShare);
+        });
+    }
+
+    function updateHalfColumnInSettings() {
+        const advShare = getDraftAdvanceShare();
+        const rows = document.querySelectorAll('#categoryInputs .cat-settings-row');
+        rows.forEach(function (row) {
+            const m = Number(row.querySelector('.cat-month-input').value) || 0;
+            row.querySelector('.cat-half-input').value = Math.round(m * advShare);
+        });
+    }
+
+    function saveSettings() {
+        const totalIncomeVal = Math.max(0, Number(document.getElementById('inputTotalIncome').value) || 0);
+        const advPctRaw = Number(document.getElementById('inputAdvancePercent').value);
+        const advancePercentVal = isNaN(advPctRaw) ? 50 : Math.min(100, Math.max(0, advPctRaw));
+        const saveAsTemplate = document.getElementById('saveAsTemplateCheck').checked;
+
+        const rows = document.querySelectorAll('#categoryInputs .cat-settings-row');
+        const nextCategories = [];
+
+        rows.forEach(function (row, idx) {
+            const name = row.querySelector('.cat-name-input').value.trim() || ('Категория ' + (idx + 1));
+            const month = Math.round(Number(row.querySelector('.cat-month-input').value) || 0);
+            nextCategories.push({
+                id: row.dataset.id || ('cat_' + idx + '_' + Date.now()),
+                name: name,
+                month: month,
+                doneAdvance: row.dataset.doneAdvance === '1',
+                doneMonth: row.dataset.doneMonth === '1'
+            });
+        });
+
+        const monthData = getActiveMonthData();
+        monthData.totalIncome = totalIncomeVal;
+        monthData.advancePercent = advancePercentVal;
+        monthData.categories = nextCategories;
+
+        if (saveAsTemplate) {
+            appState.template = {
+                totalIncome: totalIncomeVal,
+                advancePercent: advancePercentVal,
+                categories: nextCategories.map(function (c) {
+                    return { id: c.id, name: c.name, month: c.month };
+                })
+            };
+        }
+
+        saveAppState();
+        render();
+        document.getElementById('settingsPanel').classList.remove('active');
+        showToast(saveAsTemplate ? 'Настройки сохранены и применены для новых месяцев' : 'Настройки применены к текущему месяцу');
+    }
+
+    function resetDefaults() {
+        appState.template = cloneTemplate(DEFAULT_TEMPLATE);
+        appState.months[appState.activeMonth] = createMonthFromTemplate(appState.template);
+        saveAppState();
+        populateSettingsForm();
+        render();
+        showToast('Сброшено на формулу по умолчанию');
+    }
+
+    function exportStandaloneHtml() {
+        try {
+            saveAppState();
+            const safeJson = JSON.stringify(appState).replace(/<\/script/gi, '<\\/script');
+            const docClone = document.documentElement.cloneNode(true);
+            const dataNode = docClone.querySelector('#embeddedStateData');
+            if (dataNode) {
+                dataNode.textContent = safeJson;
+            }
+            const toastNode = docClone.querySelector('#toast');
+            if (toastNode) {
+                toastNode.classList.remove('show');
+                toastNode.textContent = '';
+            }
+            const modalNode = docClone.querySelector('#savePeriodModal');
+            if (modalNode) modalNode.classList.remove('active');
+            const settingsNode = docClone.querySelector('#settingsPanel');
+            if (settingsNode) settingsNode.classList.remove('active');
+
+            const fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
+            const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'budget-' + appState.activeMonth + '.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Готовый HTML-файл со всеми данными скачан');
+        } catch (e) {
+            showToast('Не удалось скачать HTML-файл');
+        }
+    }
+
+    function exportBackup() {
+        try {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'budget-' + appState.activeMonth + '.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('JSON-файл настроек и статистики сохранён');
+        } catch (e) {
+            showToast('Не удалось сохранить файл');
+        }
+    }
+
+    function triggerImport() {
+        document.getElementById('importFileInput').click();
+    }
+
+    function importBackup(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            try {
+                const parsed = sanitizeStateObject(JSON.parse(e.target.result));
+                if (!parsed) {
+                    showToast('Неверный формат файла');
+                    return;
+                }
+                appState = parsed;
+                saveAppState();
+                initMonthSelectors();
+                render();
+                showToast('Настройки, месяцы и статистика загружены');
+            } catch (err) {
+                showToast('Ошибка чтения файла');
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            el.classList.remove('show');
+        }, 2600);
+    }
+
+    initMonthSelectors();
+    render();
+    updateSyncPillIdle();
+    if (ghConfig.token && ghConfig.gistId && ghConfig.autoSync) {
+        connectAndSyncGithub();
+    }
+</script>
+
+</body></html>
